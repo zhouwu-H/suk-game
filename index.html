@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>我套你猴子！- suk的海岛套圈</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0d1b2a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 450px;
+      max-height: 800px;
+      aspect-ratio: 9 / 16;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      background: #1b3a4b;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #game-wrapper {
+        width: 100vw;
+        height: 100vh;
+        max-height: none;
+        aspect-ratio: auto;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 22, 34, 0.85);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 18px 20px;
+      color: #fff;
+      text-align: center;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .badge-tag {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .title {
+      font-size: 30px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .rule-card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    .rule-card strong {
+      color: #fde047;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .score-grid span.high {
+      color: #fbbf24;
+      font-weight: bold;
+    }
+
+    .score-grid span.mid {
+      color: #7dd3fc;
+      font-weight: bold;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #facc15, #ea580c);
+      color: #111827;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 40px;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .result-score {
+      font-size: 56px;
+      font-weight: 900;
+      color: #fde047;
+      line-height: 1.1;
+      margin: 8px 0;
+      text-shadow: 0 4px 14px rgba(250, 204, 21, 0.35);
+    }
+
+    .rank-title {
+      font-size: 28px;
+      font-weight: 900;
+      padding: 8px 24px;
+      border-radius: 12px;
+      margin: 10px 0 18px;
+    }
+
+    .rank-god {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1e293b;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.6);
+    }
+
+    .rank-practice {
+      background: rgba(148, 163, 184, 0.22);
+      border: 2px solid #94a3b8;
+      color: #f1f5f9;
+    }
+
+    .stats-row {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+      line-height: 1.7;
+    }
+
+    .footer-credits {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.78);
+      line-height: 1.6;
+    }
+
+    .footer-credits span {
+      color: #fde047;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 开始界面 -->
+    <div id="start-screen" class="overlay">
+      <div class="badge-tag">和平精英海岛特别版</div>
+      <div class="title">我套你猴子！</div>
+      <div class="subtitle">点击屏幕或按【空格键】发射套圈<br>1分钟内冲击 100 分，证明你是 suk 转世！</div>
+
+      <div class="rule-card">
+        <div>🎯 <strong>操作</strong>：套圈自动摆动，点击发射套中选手</div>
+        <div>🏃 <strong>特色</strong>：只有<strong>冯青玉</strong>满场乱跑，<strong>雕哥</strong>拉起来较沉</div>
+        <div>💬 <strong>彩蛋</strong>：花花/QZZ/冯青玉首次被套会弹出反应（期间计时暂停）</div>
+        <div>⚡ <strong>刷新</strong>：场上选手全部套光后，立刻刷新下一波</div>
+        <div class="score-grid">
+          <span class="high">冯青玉：15分 (会跑)</span>
+          <span class="high">花花：10分</span>
+          <span class="high">QZZ：10分</span>
+          <span class="high">扒拉B：8分</span>
+          <span class="mid">雕哥：6分 (有点沉)</span>
+          <span class="mid">猫猫：5分</span>
+          <span class="mid">派大星：5分</span>
+          <span class="mid">Order：5分</span>
+          <span>Alan：2分</span>
+          <span>龙崽：2分</span>
+          <span>诚c：2分</span>
+          <span>Jimmy：2分</span>
+          <span>随机PEL选手：2分</span>
+        </div>
+      </div>
+
+      <button id="start-btn" class="btn">开始套猴子</button>
+
+      <div class="footer-credits">
+        <div>作者：<span>周五</span></div>
+        <div>仅交流使用</div>
+      </div>
+    </div>
+
+    <!-- 结算界面 -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="badge-tag">时间到 · 1分钟结算</div>
+      <div class="subtitle" style="margin-bottom: 0;">最终得分</div>
+      <div id="final-score" class="result-score">0</div>
+      <div id="rank-badge" class="rank-title rank-practice">还得再练</div>
+      <div id="stats-info" class="stats-row"></div>
+      <button id="restart-btn" class="btn">再来一局</button>
+
+      <div class="footer-credits">
+        <div>作者：<span>周五</span></div>
+        <div>仅交流使用</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 【后期自定义配置区】
+    // ==========================================
+    const CONFIG = {
+      GAME_DURATION: 60,        // 游戏时长（秒）
+      PASS_SCORE: 100,          // “suk转世”及格分数
+      ENABLE_SOUND: false,      // 暂时不配音；后期想加配音时改成 true，并放 assets/taohouzi.mp3
+      SWING_SPEED: 2.15,        // 套圈左右摆动速度
+      SHOOT_SPEED: 840,         // 发射速度
+      RETURN_SPEED_EMPTY: 960,  // 空手收回速度
+      RETURN_SPEED_NORMAL: 740, // 普通选手收回速度
+      RETURN_SPEED_HEAVY: 290,  // 沉重选手（雕哥）收回速度
+      REACTION_DURATION: 1.6,   // 首次被套弹出反应定格时间（秒），期间计时暂停
+    };
+
+    // 选手配置（file 对应 assets 文件夹里的图片名，自动兼容 .png 和 .jpg）
+    const CHARACTERS = {
+      suk:        { name: 'suk',        file: 'suk',             color: '#f59e0b' },
+      fengqingyu: { name: '冯青玉',     file: '冯青玉',          files: ['冯青玉'], score: 15, moving: true,  heavy: false, reaction: '嗯？',                     color: '#ef4444', ringColor: '#fde047' },
+      huahua:     { name: '花花',       file: 'huahua',          files: ['huahua'], score: 10, moving: false, heavy: false, reaction: '不是你，哎呀，上来就被套', color: '#ec4899', ringColor: '#facc15' },
+      qzz:        { name: 'QZZ',        file: 'qZZ',             files: ['qZZ', 'qzz'], score: 10, moving: false, heavy: false, reaction: '不要套我啊',           color: '#8b5cf6', ringColor: '#facc15' },
+      balab:      { name: '扒拉B',      file: 'balab',           files: ['balab'],  score: 8,  moving: false, heavy: false, reaction: null,                       color: '#06b6d4', ringColor: '#38bdf8' },
+      diaoge:     { name: '雕哥',       file: '雕哥',            files: ['雕哥'],   score: 6,  moving: false, heavy: true,  reaction: null,                       color: '#b45309', ringColor: '#fb923c' },
+      maomao:     { name: '猫猫',       file: '猫猫',            files: ['猫猫'],   score: 5,  moving: false, heavy: false, reaction: null,                       color: '#f472b6', ringColor: '#a5f3fc' },
+      paidaxing:  { name: '派大星',     file: '派大星',          files: ['派大星'], score: 5,  moving: false, heavy: false, reaction: null,                       color: '#fb7185', ringColor: '#a5f3fc' },
+      order:      { name: 'Order',      file: 'Order',           files: ['Order'],  score: 5,  moving: false, heavy: false, reaction: null,                       color: '#0ea5e9', ringColor: '#a5f3fc' },
+      alan:       { name: 'Alan',       file: 'Alan',            files: ['Alan'],   score: 2,  moving: false, heavy: false, reaction: null,                       color: '#3b82f6', ringColor: '#e2e8f0' },
+      longzai:    { name: '龙崽',       file: '龙崽',            files: ['龙崽'],   score: 2,  moving: false, heavy: false, reaction: null,                       color: '#10b981', ringColor: '#e2e8f0' },
+      chengc:     { name: '诚c',        file: '诚c',             files: ['诚c'],    score: 2,  moving: false, heavy: false, reaction: null,                       color: '#6366f1', ringColor: '#e2e8f0' },
+      jimmy:      { name: 'Jimmy',      file: 'Jimmy',           files: ['Jimmy'],  score: 2,  moving: false, heavy: false, reaction: null,                       color: '#14b8a6', ringColor: '#e2e8f0' },
+      random_pel: { name: '随机PEL选手', file: '随机PEL选手',    files: ['随机PEL选手'], score: 2, moving: false, heavy: false, reaction: null,                   color: '#64748b', ringColor: '#cbd5e1' },
+    };
+
+    // ==========================================
+    // 图片与音效资源自动加载（找不到时自动用卡通默认样式）
+    // ==========================================
+    const images = {};
+
+    function loadOptionalImage(key, fileNames) {
+      const state = { img: null, loaded: false };
+      images[key] = state;
+
+      const names = Array.isArray(fileNames) ? fileNames : [fileNames];
+      const paths = [];
+      names.forEach(n => {
+        paths.push('assets/' + n + '.png');
+        paths.push('assets/' + n + '.jpg');
+      });
+
+      let idx = 0;
+      function tryNext() {
+        if (idx >= paths.length) return;
+        const img = new Image();
+        img.onload = () => {
+          state.img = img;
+          state.loaded = true;
+        };
+        img.onerror = () => {
+          idx++;
+          tryNext();
+        };
+        img.src = paths[idx];
+      }
+      tryNext();
+    }
+
+    loadOptionalImage('bg', ['bg']);
+    Object.keys(CHARACTERS).forEach(key => {
+      const cfg = CHARACTERS[key];
+      loadOptionalImage(key, cfg.files || [cfg.file]);
+    });
+
+    function playThrowVoice() {
+      if (!CONFIG.ENABLE_SOUND) return;
+      try {
+        const audio = new Audio('assets/taohouzi.mp3');
+        audio.play().catch(() => {});
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // Canvas 初始化（逻辑分辨率 450 x 800）
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = 450;
+    const H = 800;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // ==========================================
+    // 游戏状态
+    // ==========================================
+    const PIVOT = { x: W / 2, y: 132 };
+    const MAX_ANGLE = 1.24;
+
+    let gameState = 'start';
+    let score = 0;
+    let timeLeft = CONFIG.GAME_DURATION;
+    let wavesCleared = 0;
+    let caughtCount = 0;
+    let fengCaught = 0;
+
+    let targets = [];
+    let floatingTexts = [];
+    let particles = [];
+
+    let triggeredReactions = new Set();
+    let activeReaction = null;
+
+    const hook = {
+      angle: 0,
+      dir: 1,
+      length: 52,
+      baseLength: 52,
+      state: 'swing',
+      caughtTarget: null,
+      x: PIVOT.x,
+      y: PIVOT.y + 52,
+      radius: 16,
+    };
+
+    const speech = {
+      text: '我套你猴子！',
+      timer: 0,
+    };
+
+    // ==========================================
+    // 生成一波选手
+    // ==========================================
+    function spawnWave() {
+      targets = [];
+      const waveList = [
+        'fengqingyu', // 15分（会跑）
+        'huahua',     // 10分
+        'qzz',        // 10分
+        'balab',      // 8分
+        'diaoge',     // 6分（沉）
+        'maomao',     // 5分
+        'paidaxing',  // 5分
+        'order',      // 5分
+        'alan',       // 2分
+        'longzai',    // 2分
+        'chengc',     // 2分
+        'jimmy',      // 2分
+        'random_pel', // 2分
+      ];
+
+      const staticPlaced = [];
+
+      waveList.forEach(typeKey => {
+        const cfg = CHARACTERS[typeKey];
+        const r = cfg.heavy ? 26 : (cfg.score >= 10 ? 24 : 22);
+
+        if (cfg.moving) {
+          const startX = 70 + Math.random() * (W - 140);
+          const startY = 290 + Math.random() * 380;
+          const speed = 125 + Math.random() * 35;
+          const moveAngle = Math.random() * Math.PI * 2;
+          targets.push({
+            type: typeKey,
+            name: cfg.name,
+            score: cfg.score,
+            moving: true,
+            heavy: false,
+            reaction: cfg.reaction,
+            color: cfg.color,
+            ringColor: cfg.ringColor,
+            x: startX,
+            y: startY,
+            r,
+            vx: Math.cos(moveAngle) * speed,
+            vy: Math.sin(moveAngle) * speed * 0.65,
+            bobOffset: Math.random() * Math.PI * 2,
+          });
+        } else {
+          let bestX = W / 2;
+          let bestY = 450;
+          let bestMinDist = -1;
+
+          for (let attempt = 0; attempt < 180; attempt++) {
+            const candidateY = 248 + Math.random() * 482;
+            const maxReachX = Math.min(W / 2 - 44, (candidateY - PIVOT.y) * Math.tan(MAX_ANGLE - 0.08));
+            const candidateX = W / 2 + (Math.random() * 2 - 1) * maxReachX;
+
+            let overlap = false;
+            let minDist = Infinity;
+            for (const other of staticPlaced) {
+              const dx = Math.abs(candidateX - other.x);
+              const dy = Math.abs(candidateY - other.y);
+              const d = Math.hypot(dx, dy);
+              if (d < minDist) minDist = d;
+              if (dx < r + other.r + 22 && dy < r + other.r + 28) {
+                overlap = true;
+                break;
+              }
+            }
+            if (!overlap) {
+              bestX = candidateX;
+              bestY = candidateY;
+              break;
+            }
+            if (minDist > bestMinDist) {
+              bestMinDist = minDist;
+              bestX = candidateX;
+              bestY = candidateY;
+            }
+          }
+
+          const item = {
+            type: typeKey,
+            name: cfg.name,
+            score: cfg.score,
+            moving: false,
+            heavy: cfg.heavy,
+            reaction: cfg.reaction,
+            color: cfg.color,
+            ringColor: cfg.ringColor,
+            x: bestX,
+            y: bestY,
+            r,
+            vx: 0,
+            vy: 0,
+            bobOffset: Math.random() * Math.PI * 2,
+          };
+          staticPlaced.push(item);
+          targets.push(item);
+        }
+      });
+    }
+
+    // ==========================================
+    // 控制逻辑
+    // ==========================================
+    function startGame() {
+      score = 0;
+      timeLeft = CONFIG.GAME_DURATION;
+      wavesCleared = 0;
+      caughtCount = 0;
+      fengCaught = 0;
+      floatingTexts = [];
+      particles = [];
+      triggeredReactions = new Set();
+      activeReaction = null;
+
+      hook.angle = 0;
+      hook.dir = 1;
+      hook.length = hook.baseLength;
+      hook.state = 'swing';
+      hook.caughtTarget = null;
+      speech.timer = 0;
+
+      spawnWave();
+      gameState = 'playing';
+
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('end-screen').classList.add('hidden');
+    }
+
+    function endGame() {
+      gameState = 'end';
+      activeReaction = null;
+      document.getElementById('final-score').textContent = score;
+
+      const badge = document.getElementById('rank-badge');
+      if (score >= CONFIG.PASS_SCORE) {
+        badge.textContent = '👑 suk转世';
+        badge.className = 'rank-title rank-god';
+      } else {
+        badge.textContent = '🎯 还得再练';
+        badge.className = 'rank-title rank-practice';
+      }
+
+      document.getElementById('stats-info').innerHTML =
+        `共套中 <strong>${caughtCount}</strong> 名选手（含 <strong>${fengCaught}</strong> 次冯青玉）<br>` +
+        `清场刷新波次：<strong>${wavesCleared}</strong> 波`;
+
+      document.getElementById('end-screen').classList.remove('hidden');
+    }
+
+    function handleAction() {
+      if (gameState !== 'playing') return;
+
+      if (activeReaction) {
+        if (activeReaction.elapsed > 0.35) {
+          activeReaction = null;
+        }
+        return;
+      }
+
+      if (hook.state !== 'swing') return;
+      hook.state = 'shooting';
+      speech.text = '我套你猴子！';
+      speech.timer = 1.25;
+      playThrowVoice();
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleAction();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (gameState === 'playing') handleAction();
+      }
+    });
+
+    // ==========================================
+    // 更新逻辑
+    // ==========================================
+    function createBurst(x, y, color) {
+      for (let i = 0; i < 14; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * 140;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0.5 + Math.random() * 0.3,
+          maxLife: 0.8,
+          color,
+          size: 3 + Math.random() * 3,
+        });
+      }
+    }
+
+    function update(dt) {
+      if (gameState !== 'playing') return;
+
+      for (const ft of floatingTexts) {
+        ft.y -= 48 * dt;
+        ft.life -= dt;
+      }
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      for (const p of particles) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+      }
+      particles = particles.filter(p => p.life > 0);
+
+      if (activeReaction) {
+        activeReaction.timer -= dt;
+        activeReaction.elapsed += dt;
+        if (activeReaction.timer <= 0) {
+          activeReaction = null;
+        }
+        return;
+      }
+
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        endGame();
+        return;
+      }
+
+      if (speech.timer > 0) speech.timer -= dt;
+
+      for (const t of targets) {
+        if (t === hook.caughtTarget) continue;
+        if (t.moving) {
+          t.x += t.vx * dt;
+          t.y += t.vy * dt;
+
+          if (t.x < 42) { t.x = 42; t.vx = Math.abs(t.vx); }
+          if (t.x > W - 42) { t.x = W - 42; t.vx = -Math.abs(t.vx); }
+          if (t.y < 248) { t.y = 248; t.vy = Math.abs(t.vy); }
+          if (t.y > H - 65) { t.y = H - 65; t.vy = -Math.abs(t.vy); }
+
+          if (Math.random() < 0.012) {
+            t.vx += (Math.random() - 0.5) * 80;
+            t.vy += (Math.random() - 0.5) * 50;
+            const mag = Math.hypot(t.vx, t.vy) || 1;
+            const targetSpeed = 135;
+            t.vx = (t.vx / mag) * targetSpeed;
+            t.vy = (t.vy / mag) * targetSpeed * 0.7;
+          }
+        }
+      }
+
+      if (hook.state === 'swing') {
+        hook.angle += hook.dir * CONFIG.SWING_SPEED * dt;
+        if (hook.angle > MAX_ANGLE) {
+          hook.angle = MAX_ANGLE;
+          hook.dir = -1;
+        } else if (hook.angle < -MAX_ANGLE) {
+          hook.angle = -MAX_ANGLE;
+          hook.dir = 1;
+        }
+      } else if (hook.state === 'shooting') {
+        hook.length += CONFIG.SHOOT_SPEED * dt;
+      } else if (hook.state === 'returning') {
+        let speed = CONFIG.RETURN_SPEED_EMPTY;
+        if (hook.caughtTarget) {
+          speed = hook.caughtTarget.heavy ? CONFIG.RETURN_SPEED_HEAVY : CONFIG.RETURN_SPEED_NORMAL;
+        }
+        hook.length -= speed * dt;
+        if (hook.length <= hook.baseLength) {
+          hook.length = hook.baseLength;
+          hook.state = 'swing';
+
+          if (hook.caughtTarget) {
+            const caught = hook.caughtTarget;
+            score += caught.score;
+            caughtCount += 1;
+            if (caught.type === 'fengqingyu') fengCaught += 1;
+
+            floatingTexts.push({
+              x: PIVOT.x + (Math.random() - 0.5) * 40,
+              y: PIVOT.y + 30,
+              text: `+${caught.score}分!`,
+              color: caught.score >= 10 ? '#fde047' : '#ffffff',
+              life: 1.0,
+            });
+            createBurst(PIVOT.x, PIVOT.y + 20, caught.ringColor);
+
+            targets = targets.filter(item => item !== caught);
+            hook.caughtTarget = null;
+
+            if (targets.length === 0) {
+              wavesCleared += 1;
+              floatingTexts.push({
+                x: W / 2,
+                y: H / 2 - 40,
+                text: '🔥 清场成功！下一波！',
+                color: '#4ade80',
+                life: 1.3,
+              });
+              spawnWave();
+            }
+          }
+        }
+      }
+
+      hook.x = PIVOT.x + Math.sin(hook.angle) * hook.length;
+      hook.y = PIVOT.y + Math.cos(hook.angle) * hook.length;
+
+      if (hook.state === 'shooting') {
+        if (hook.x < 12 || hook.x > W - 12 || hook.y > H - 12) {
+          hook.state = 'returning';
+        } else {
+          for (const t of targets) {
+            const dist = Math.hypot(hook.x - t.x, hook.y - t.y);
+            if (dist <= hook.radius + t.r * 0.85) {
+              hook.caughtTarget = t;
+              hook.state = 'returning';
+              createBurst(t.x, t.y, '#fde047');
+
+              if (t.reaction && !triggeredReactions.has(t.type)) {
+                triggeredReactions.add(t.type);
+                activeReaction = {
+                  target: t,
+                  text: t.reaction,
+                  timer: CONFIG.REACTION_DURATION,
+                  maxTimer: CONFIG.REACTION_DURATION,
+                  elapsed: 0,
+                };
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      if (hook.caughtTarget) {
+        hook.caughtTarget.x = hook.x;
+        hook.caughtTarget.y = hook.y;
+      }
+    }
+
+    // ==========================================
+    // 绘制画面
+    // ==========================================
+    function drawImageCover(img, x, y, w, h) {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const scale = Math.max(w / iw, h / ih);
+      const nw = iw * scale;
+      const nh = ih * scale;
+      ctx.drawImage(img, x + (w - nw) / 2, y + (h - nh) / 2, nw, nh);
+    }
+
+    function drawErangelBackground(nowSec) {
+      if (images.bg && images.bg.loaded) {
+        drawImageCover(images.bg.img, 0, 0, W, H);
+        ctx.fillStyle = 'rgba(10, 20, 30, 0.25)';
+        ctx.fillRect(0, 0, W, H);
+        return;
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 220);
+      skyGrad.addColorStop(0, '#1e3a5f');
+      skyGrad.addColorStop(0.65, '#3b82a6');
+      skyGrad.addColorStop(1, '#93c5fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, 220);
+
+      ctx.fillStyle = '#2b6cb0';
+      ctx.fillRect(0, 148, W, 45);
+
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 152);
+      ctx.lineTo(W, 152);
+      ctx.moveTo(95, 152);
+      ctx.lineTo(125, 118);
+      ctx.lineTo(155, 152);
+      ctx.moveTo(295, 152);
+      ctx.lineTo(325, 118);
+      ctx.lineTo(355, 152);
+      ctx.stroke();
+
+      const grassGrad = ctx.createLinearGradient(0, 175, 0, H);
+      grassGrad.addColorStop(0, '#5a8f49');
+      grassGrad.addColorStop(0.35, '#437338');
+      grassGrad.addColorStop(1, '#2b4f27');
+      ctx.fillStyle = grassGrad;
+      ctx.fillRect(0, 175, W, H - 175);
+
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.12)';
+      ctx.beginPath();
+      ctx.ellipse(110, 310, 190, 65, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(360, 540, 210, 80, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(58, 172);
+      const smokeShift = Math.sin(nowSec * 3) * 4;
+      const smokeGrad = ctx.createLinearGradient(0, 0, 0, -55);
+      smokeGrad.addColorStop(0, 'rgba(239, 68, 68, 0.55)');
+      smokeGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = smokeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.quadraticCurveTo(smokeShift, -28, -10 + smokeShift, -55);
+      ctx.lineTo(10 + smokeShift, -55);
+      ctx.quadraticCurveTo(smokeShift + 6, -28, 6, 0);
+      ctx.fill();
+
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(-16, -14, 32, 26);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-16, -14, 32, 9);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-16, -14, 32, 26);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.lineDashOffset = -nowSec * 20;
+      ctx.strokeRect(10, 190, W - 20, H - 200);
+      ctx.restore();
+    }
+
+    function drawAvatarCircle(key, x, y, r, fallbackColor, labelInitial, borderColor) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.closePath();
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = fallbackColor;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.save();
+      ctx.clip();
+      const asset = images[key];
+      if (asset && asset.loaded) {
+        drawImageCover(asset.img, x - r, y - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = fallbackColor;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.beginPath();
+        ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.floor(r * 0.72)}px "PingFang SC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelInitial, x, y + 1);
+      }
+      ctx.restore();
+
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHUD() {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.fillRect(0, 0, W, 56);
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.fillRect(0, 55, W, 1.5);
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('当前得分', 16, 17);
+
+      ctx.fillStyle = score >= CONFIG.PASS_SCORE ? '#4ade80' : '#fde047';
+      ctx.font = '900 24px sans-serif';
+      ctx.fillText(`${score}`, 16, 39);
+
+      ctx.textAlign = 'center';
+      if (activeReaction) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('⏸ 反应彩蛋中', W / 2, 18);
+        ctx.fillStyle = '#4ade80';
+        ctx.font = '900 14px sans-serif';
+        ctx.fillText('计时已暂停', W / 2, 39);
+      } else {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('目标 ≥ 100分', W / 2, 18);
+        ctx.fillStyle = score >= CONFIG.PASS_SCORE ? '#4ade80' : '#f8fafc';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(score >= CONFIG.PASS_SCORE ? '已达成：suk转世!' : `还差 ${CONFIG.PASS_SCORE - score} 分`, W / 2, 39);
+      }
+
+      const sec = Math.ceil(timeLeft);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = activeReaction ? '#4ade80' : '#94a3b8';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(activeReaction ? '计时暂停' : '剩余时间', W - 16, 17);
+
+      ctx.fillStyle = activeReaction ? '#4ade80' : (sec <= 10 ? '#f87171' : '#ffffff');
+      ctx.font = '900 24px sans-serif';
+      ctx.fillText(`${sec}s`, W - 16, 39);
+    }
+
+    function drawSukAndHook() {
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(W / 2 - 42, 128, 84, 10);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(W / 2 - 38, 138, 76, 8);
+
+      drawAvatarCircle('suk', W / 2, 98, 28, '#f59e0b', 'suk', '#fde047');
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 22, 122, 44, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('suk', W / 2, 131);
+
+      if (speech.timer > 0) {
+        const bx = W / 2 + 40;
+        const by = 78;
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, 132, 34, 14);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(bx + 4, by + 20);
+        ctx.lineTo(bx - 10, by + 24);
+        ctx.lineTo(bx + 8, by + 28);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '900 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(speech.text, bx + 66, by + 17);
+        ctx.restore();
+      }
+
+      const isPullingHeavy = hook.caughtTarget && hook.caughtTarget.heavy && !activeReaction;
+      ctx.save();
+      ctx.strokeStyle = isPullingHeavy ? '#fb923c' : '#fef08a';
+      ctx.lineWidth = isPullingHeavy ? 4.5 : 3.5;
+      ctx.beginPath();
+      ctx.moveTo(PIVOT.x, PIVOT.y);
+      ctx.lineTo(hook.x, hook.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(hook.x, hook.y, hook.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(hook.x, hook.y, hook.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTargets(nowSec) {
+      for (const t of targets) {
+        const isCaught = (t === hook.caughtTarget);
+        const bob = (!isCaught && t.moving) ? Math.abs(Math.sin(nowSec * 10 + t.bobOffset)) * 5 : 0;
+        const shakeX = (isCaught && t.heavy && !activeReaction) ? Math.sin(nowSec * 45) * 2.5 : 0;
+        const drawX = t.x + shakeX;
+        const drawY = t.y - bob;
+
+        if (!isCaught) {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(drawX, t.y + t.r + 3, t.r * 0.75, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (t.moving && !isCaught) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(drawX, drawY, t.r + 5 + Math.sin(nowSec * 8) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const initial = t.name.slice(0, 2);
+        drawAvatarCircle(t.type, drawX, drawY, t.r, t.color, initial, t.ringColor);
+
+        if (isCaught && t.heavy && !activeReaction) {
+          ctx.save();
+          ctx.fillStyle = '#ffedd5';
+          ctx.strokeStyle = '#9a3412';
+          ctx.lineWidth = 3;
+          ctx.font = '900 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeText('💦 有点沉…', drawX, drawY - t.r - 12);
+          ctx.fillText('💦 有点沉…', drawX, drawY - t.r - 12);
+          ctx.restore();
+        }
+
+        if (isCaught) {
+          ctx.save();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(drawX, drawY + 4, t.r + 6, t.r * 0.55, 0.15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const label = t.heavy ? `${t.name} ${t.score}分(沉)` : `${t.name} ${t.score}分`;
+        ctx.font = 'bold 10.5px "PingFang SC", sans-serif';
+        const tw = ctx.measureText(label).width + 10;
+        const labelY = drawY + t.r + 11;
+
+        ctx.fillStyle = t.score >= 10
+          ? 'rgba(180, 83, 9, 0.92)'
+          : (t.heavy ? 'rgba(124, 45, 18, 0.9)' : 'rgba(15, 23, 42, 0.84)');
+        ctx.beginPath();
+        ctx.roundRect(drawX - tw / 2, labelY - 8.5, tw, 17, 8.5);
+        ctx.fill();
+
+        ctx.fillStyle = t.score >= 10 ? '#fef08a' : '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, drawX, labelY);
+      }
+    }
+
+    function drawReactionPopup() {
+      if (!activeReaction) return;
+      const t = activeReaction.target;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(0, 56, W, H - 56);
+
+      drawAvatarCircle(t.type, t.x, t.y, t.r + 4, t.color, t.name.slice(0, 2), '#fde047');
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(t.x, t.y + 4, t.r + 10, t.r * 0.6, 0.15, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.font = '900 17px "PingFang SC", sans-serif';
+      const textWidth = ctx.measureText(activeReaction.text).width;
+      const padX = 18;
+      const boxW = Math.max(96, textWidth + padX * 2);
+      const boxH = 48;
+
+      let bx = t.x - boxW / 2;
+      bx = Math.max(14, Math.min(W - boxW - 14, bx));
+
+      const placeAbove = t.y > 235;
+      const by = placeAbove ? (t.y - t.r - boxH - 20) : (t.y + t.r + 22);
+
+      const popScale = Math.min(1, activeReaction.elapsed / 0.12);
+      const cx = bx + boxW / 2;
+      const cy = by + boxH / 2;
+      ctx.translate(cx, cy);
+      ctx.scale(0.8 + 0.2 * popScale, 0.8 + 0.2 * popScale);
+      ctx.translate(-cx, -cy);
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 16);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      const tipX = Math.max(bx + 18, Math.min(bx + boxW - 18, t.x));
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      if (placeAbove) {
+        ctx.moveTo(tipX - 8, by + boxH - 1);
+        ctx.lineTo(t.x, t.y - t.r - 6);
+        ctx.lineTo(tipX + 8, by + boxH - 1);
+      } else {
+        ctx.moveTo(tipX - 8, by + 1);
+        ctx.lineTo(t.x, t.y + t.r + 6);
+        ctx.lineTo(tipX + 8, by + 1);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(activeReaction.text, bx + boxW / 2, by + boxH / 2 + 1);
+
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillText('⏸ 计时暂停中 · 点击可跳过', W / 2, H - 24);
+      ctx.restore();
+    }
+
+    function drawEffects() {
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+        ctx.font = '900 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function render(nowSec) {
+      ctx.clearRect(0, 0, W, H);
+      drawErangelBackground(nowSec);
+      drawTargets(nowSec);
+      drawSukAndHook();
+      drawEffects();
+      drawReactionPopup();
+      drawHUD();
+    }
+
+    // ==========================================
+    // 主循环
+    // ==========================================
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      update(dt);
+      render(now / 1000);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
